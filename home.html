@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Home Design Studio</title>
+<meta name="claude:search" content="Apartment floor plan and indoor climate simulator. Pick a recommended layout with bedrooms, living, dining, kitchen and bathrooms, change materials, windows, ventilation and AC, and see temperature, humidity, airflow and room-by-room heat loads.">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fafbff;--s:#fff;--ink:#14183a;--mut:#545a7d;--line:#dfe1f2;--ac:#3730a3;--warm:#c06f2c;--cool:#2f74ad;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.7 Alexandria,Tahoma,sans-serif}
+header,main{max-width:1180px;margin:auto;padding:16px}
+h1{margin:0;font-size:2.1rem;font-weight:800;color:var(--ac)}header p{margin:0;color:var(--mut)}
+h2{font-size:1rem;margin:0 0 8px}
+main{display:grid;grid-template-columns:340px minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}#view{order:-1}}
+section,details{background:var(--s);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+summary{cursor:pointer;font-weight:600}
+label{display:block;margin-top:9px;font-size:.85rem}label b{color:var(--ac)}
+select,input[type=range]{width:100%;accent-color:var(--ac);font:inherit}
+select{background:var(--s);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:4px}
+.k{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}
+.k div{border-bottom:3px solid var(--ac);padding:4px}.k strong{display:block;font-size:1.5rem}.k span{color:var(--mut);font-size:.75rem}
+@media(max-width:520px){.k{grid-template-columns:1fr 1fr}}
+svg{width:100%;height:auto;direction:ltr}svg text{fill:var(--ink);font:11px Alexandria,sans-serif}
+.flow{fill:none;stroke-width:2.5;stroke-dasharray:8 9;animation:f 1.2s linear infinite}
+@keyframes f{to{stroke-dashoffset:-34}}@media(prefers-reduced-motion:reduce){.flow{animation:none}}
+.bar{display:grid;grid-template-columns:105px 1fr 70px;gap:8px;align-items:center;font-size:.8rem}
+.bar i{display:block;height:9px;border-radius:5px}
+table{width:100%;border-collapse:collapse;font-size:.8rem}td,th{border-bottom:1px solid var(--line);padding:5px;text-align:left}
+tr.on{color:var(--ac);font-weight:600}.w{overflow-x:auto}
+.pre{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}.pre button{background:var(--s);color:var(--ink);border:1px solid var(--line);text-align:left}.pre button.on{border:2px solid var(--ac)}input[type=text],textarea{font:inherit;width:100%;border:1px solid var(--line);border-radius:7px;padding:5px;background:var(--s);color:var(--ink)}.row{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}button{font:inherit;background:var(--ac);color:var(--s);border:0;border-radius:8px;padding:6px 14px;cursor:pointer}
+li{margin-bottom:5px}small{color:var(--mut)}
+</style></head><body>
+<header><h1>Home Design Studio</h1><p>Design your apartment and test its indoor climate before you build it</p></header>
+<main><div id="ctl"></div><div id="view">
+<section><h2>Who will live here?</h2><div class="row" id="who"></div><div id="advice"><small>Choose the number of residents to get a recommended apartment.</small></div></section>
+<section><h2>Recommended apartment designs</h2><div class="pre" id="pre"></div></section>
+<section><div class="k" id="kpi"></div><div id="msg"></div></section>
+<section><h2>Floor plan and airflow</h2><svg id="plan" viewBox="0 0 700 500" role="img" aria-label="Apartment floor plan"></svg><small>W1, W2… are windows. Blue arrows: air entering. Purple: path through the home. Orange: air leaving. Schematic only.</small><div class="w"><table id="wins"></table></div></section>
+<section><h2>Room-by-room engineering schedule</h2><div class="w"><table id="rooms"></table></div><small>Estimates at the AC set temperature, for sizing guidance only.</small></section>
+<section><h2>Heat gains and losses (W)</h2><div id="bars"></div><small>Positive enters the apartment, negative leaves it.</small></section>
+<section><h2>Psychrometric chart</h2><svg id="psy" viewBox="0 0 600 280"></svg></section>
+<section><h2>Wall materials compared on your design</h2><div class="w"><table id="cmp"></table></div></section>
+<section><h2>My saved designs</h2><div class="row"><input type="text" id="dname" maxlength="40" placeholder="Design name" style="flex:1;width:auto"><button id="save" disabled>Save design</button></div><small id="where">Opening storage…</small><div class="w" id="saved"></div>
+<details><summary>Move a design to another computer</summary><textarea id="code" rows="3" placeholder="Design code"></textarea><div class="row"><button id="mk">Get current design code</button><button id="ld">Load pasted code</button></div></details></section>
+<section><h2>Engineer's advice</h2><ul id="tips"></ul></section>
+<small>Simplified steady-state educational model for MEC 451. Solar, material and leakage values are approximate; not a substitute for a full load calculation.</small>
+</div></main>
+<footer style="display:flex;flex-wrap:wrap;justify-content:center;gap:16px;padding:28px 16px;background:linear-gradient(135deg,#312e81,#4338ca);color:#fff">
+<div style="min-width:260px;padding:14px 22px;border:1px solid #ffffff40;border-radius:14px;background:#ffffff14"><div style="color:#c7d2fe;font-size:.8rem">Prepared by</div><div style="font-size:1.2rem;font-weight:800">Ali Mohamed Mahrous</div><span style="display:inline-block;margin-top:6px;padding:2px 14px;border-radius:99px;background:#fff;color:#312e81;font-weight:600;letter-spacing:.08em">ID 1221162</span></div>
+<div style="min-width:260px;padding:14px 22px;border:1px solid #ffffff40;border-radius:14px;background:#ffffff14"><div style="color:#c7d2fe;font-size:.8rem">Prepared by</div><div style="font-size:1.2rem;font-weight:800">Mouaz Mady Ahmed</div><span style="display:inline-block;margin-top:6px;padding:2px 14px;border-radius:99px;background:#fff;color:#312e81;font-weight:600;letter-spacing:.08em">ID 1221164</span></div>
+<div style="min-width:260px;padding:14px 22px;border:1px solid #ffffff40;border-radius:14px;background:#ffffff14"><div style="color:#c7d2fe;font-size:.8rem">Supervisor</div><div style="font-size:1.2rem;font-weight:800">Dr. Islam Mesallam</div></div>
+</footer>
+<script>
+const R=(k,t,min,max,v,u='',step=1)=>({k,t,min,max,v,u,step}), S=(k,t,o,v=0)=>({k,t,o,v});
+// option = [name, value, extra]
+const G=[
+['Apartment',[R('area','Total area',40,300,130,' m²',5),S('ratio','Footprint',[['Rectangular',1.4],['Square',1],['Elongated',1.9]]),R('h','Ceiling height',2.5,4,3,' m',.1),S('ext','Exposed facades',[['One',1],['Two (opposite)',2],['Three',3],['Four',4]],1),S('ori','Main facade faces',[['North',130],['East',420],['South',280],['West',500]]),S('top','Floor level',[['Typical floor',0],['Top floor',1]])]],
+['Outdoor weather',[R('to','Outdoor temperature',0,48,38,' °C'),R('rho','Outdoor humidity',10,95,40,'%'),S('wind','Wind comes from',[['North',0],['East',1],['South',2],['West',3]]),S('sun','Sky',[['Sunny day',1],['Cloudy',.4],['Night',0]])]],
+['Walls and roof',[S('wall','Wall material',[['Red brick',.72],['Solid cement block',1.4],['Hollow cement block',.9],['Lightweight AAC block',.18],['Limestone',1.5],['Concrete',1.7],['Wood',.14]]),R('th','Wall thickness',.1,.4,.25,' m',.01),S('ins','Insulation',[['None',0],['Mineral wool',.04],['EPS foam',.035],['Polyurethane',.026]]),R('it','Insulation thickness',1,10,5,' cm'),S('roof','Roof (top floor)',[['Bare concrete',3],['Insulated',.6],['Insulated + reflective',.6,1]])]],
+['Paint',[S('col','Facade color',[['White',.3],['Beige',.5],['Grey',.7],['Dark',.9]],1),S('paint','Interior paint',[['Emulsion',1.5],['Oil (vapor barrier)',.3],['Lime (breathable)',4]])]],
+['Windows and doors',[R('wa','Total window area',2,40,18,' m²'),S('glass','Glazing',[['Single',5.9,.82],['Double',2.8,.7],['Double Low-E',1.6,.4]]),S('frame','Frame',[['Aluminium',.4],['Wood',0],['uPVC',-.2]]),S('shade','Shading',[['None',1],['Curtain',.65],['External shutter',.25]],1),S('door','Entrance door',[['Wood',2.5],['Steel',5.8],['Insulated',1.2],['Glass',5.9]]),S('seal','Air sealing',[['Tight',.3],['Average',.7],['Leaky',1.5]],1)]],
+['Ventilation and humidity',[S('open','Windows',[['Closed',0],['Open on one side',3],['Cross ventilation',10]]),S('fan','Exhaust fans',[['Off',0],['On',1]]),R('dh','Dehumidifier',0,30,0,' L/day'),R('hum','Humidifier',0,10,0,' L/day')]],
+['People and appliances',[R('n','Occupants',0,12,4),S('act','Activity',[['Resting',0],['Desk work',1],['Light work',2],['Dancing / exercise',3]]),S('lamp','Lighting',[['LED',4],['Fluorescent',12.5],['Incandescent',30]]),R('app','Appliances',0,3000,400,' W',100),S('wet','Steam source',[['None',0],['Cooking',900],['Drying laundry indoors',600],['Hot shower',1500]])]],
+['Air conditioning',[S('ac','Mode',[['Off',0],['Cool / heat',1],['Dry',2]],1),R('set','Set temperature',16,30,24,' °C'),S('cap','Total capacity',[['1.5 HP',3500],['2.25 HP',5300],['3 HP',7000],['5 HP',10500],['2 x 5 HP',21000]],3)]]];
+const C={},V={};
+G.forEach(([name,list],i)=>{let h=`<details ${i<1||i==2?'open':''}><summary>${name}</summary>`;for(const c of list){C[c.k]=c;V[c.k]=c.v;h+=`<label>${c.t} <b id="v_${c.k}"></b>`+(c.o?`<select data-k="${c.k}">${c.o.map((o,j)=>`<option value="${j}" ${j==c.v?'selected':''}>${o[0]}</option>`).join('')}</select>`:`<input type="range" data-k="${c.k}" min="${c.min}" max="${c.max}" step="${c.step}" value="${c.v}">`)+'</label>'}ctl.insertAdjacentHTML('beforeend',h+'</details>')});
+const pws=t=>.61094*Math.exp(17.625*t/(t+243.04)), wof=(t,r)=>.622*r*pws(t)/(101.325-r*pws(t)), rhof=(t,w)=>w*101.325/((.622+w)*pws(t));
+const dew=(t,r)=>{const a=Math.log(Math.max(r,.01))+17.625*t/(243.04+t);return 243.04*a/(17.625-a)};
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+function calc(v){
+ const o=k=>C[k].o[v[k]], p=k=>o(k)[1];
+ const A=v.area,W=Math.sqrt(A*p('ratio')),D=A/W,sides=[[W,0],[W,2],[D,3],[D,1]].slice(0,v.ext+1),len=sides.reduce((a,x)=>a+x[0],0),
+ I=sides.reduce((a,x)=>a+x[0]*C.ori.o[(v.ori+x[1])%4][1],0)/len,gross=len*v.h,win=Math.min(v.wa,gross*.6),aw=Math.max(gross-win-2.1,0),vol=A*v.h,to=v.to,sun=p('sun');
+ const Rins=p('ins')?v.it/100/p('ins'):0, Uw=1/(1/8+v.th/p('wall')+Rins+1/22), Ur=v.top?p('roof'):0, Ug=p('glass')+p('frame'), Ud=p('door');
+ const wr=(v.wind-v.ori+4)%4,cross=v.open==2&&sides.length>1&&sides.some(x=>x[1]==wr),ach=p('seal')+(v.open==2&&!cross?3:p('open'))+(v.fan?2:0), md=1.2*ach*vol/3600, UAv=md*1020;
+ const UA={'Walls':Uw*aw,'Roof':Ur*A,'Windows':Ug*win,'Door':Ud*2.1,'Infiltration & ventilation':UAv};
+ const sol={'Walls':Uw*aw*p('col')*180*sun/22,'Roof':Ur*A*(o('roof')[2]?.25:.7)*800*sun/22,'Solar through glass':o('glass')[2]*p('shade')*win*I*sun};
+ const T=[[90,80,75,65],[100,90,80,70],[130,115,100,80],[140,125,105,90]][v.act], Lt=[[25,35,40,50],[40,50,60,70],[105,120,135,155],[125,140,160,175]][v.act];
+ const at=(a,t)=>{const x=clamp((t-20)/2,0,3),i=Math.min(2,x|0);return a[i]+(a[i+1]-a[i])*(x-i)};
+ const tr=v.ac?v.set:26, ppl=v.n*at(T,tr), inter=ppl+p('lamp')*A*.5+v.app, lat=v.n*at(Lt,tr)+p('wet');
+ const U=Object.values(UA).reduce((a,b)=>a+b), Gain=Object.values(sol).reduce((a,b)=>a+b)+inter;
+ let ti=to+Gain/U, qac=0, duty=0; const cap=p('cap');
+ if(v.ac==1){const need=Gain+U*(to-v.set), max=need>0?cap*.75:cap; qac=clamp(need,-max,max); ti=to+(Gain-qac)/U; duty=need>0?clamp(need/max,.2,1):0}
+ if(v.ac==2){duty=1; qac=Math.min(cap*.3,Math.max(0,Gain+U*(to-18))); ti=to+(Gain-qac)/U}
+ // moisture balance, kg/s
+ const wo=wof(to,v.rho/100), perm=p('paint')*1e-5*(aw+(v.top?A:0))*.5, mv=md+perm;
+ const src=lat/2.5e6+(v.hum-v.dh)/86400;
+ let wi=Math.max(.001,wo+src/mv);
+ const mc=.17*cap/3517*.85*duty*(v.ac==2?.7:1), ws=wof(10,1);
+ let coil=0; if(mc&&wi>ws){const w2=(mv*wo+src+mc*ws)/(mv+mc); coil=mc*(w2-ws); wi=w2}
+ const rhRaw=rhof(ti,wi), rh=Math.min(1,rhRaw); wi=wof(ti,rh);
+ const flows={}; for(const k in UA)flows[k]=UA[k]*(to-ti)+(sol[k]||0);
+ flows['Solar through glass']=sol['Solar through glass']; flows['People']=ppl; flows['Lights & appliances']=inter-ppl;
+ const kw=(Math.abs(qac)+(qac>0?coil*2.5e6:0))/3/1000;
+ const dp=dew(ti,rh), tsw=ti-Uw*(ti-to)/8, tsg=ti-Ug*(ti-to)/8;
+ return{ti,rh,dp,wi,wo,qac,kw,flows,Uw,Ug,ach,wr,cross,W,D,len,aw,win,wet:dp>tsw?'Walls':dp>tsg?'Glass':'',latent:md*2.5e6*(wo-wi)}
+}
+const f=(x,d=0)=>x.toFixed(d);
+// room = [name,type,x,y,w,h] as fractions of the footprint
+const P=[
+{n:'Smart Studio',d:'Single person, low cost',set:{area:55,n:1,cap:0,wa:8,ext:1},r:[['Kitchen','K',0,0,.55,.4],['Bathroom','T',.55,0,.45,.4],['Living & Sleeping','L',0,.4,1,.6]]},
+{n:'Couple Comfort',d:'2 bedrooms, open dining',set:{area:90,n:2,cap:2,wa:13,ext:1},r:[['Kitchen','K',0,0,.32,.42],['Dining','D',.32,0,.28,.42],['Bathroom','T',.6,0,.15,.42],['Bedroom 2','B',.75,0,.25,.42],['Hall','C',0,.42,1,.13],['Living','L',0,.55,.6,.45],['Master Bedroom','B',.6,.55,.4,.45]]},
+{n:'Family Classic',d:'3 bedrooms, good cross breeze',set:{area:130,n:4,cap:3,wa:18,ext:1,open:0},r:[['Kitchen','K',0,0,.26,.43],['Bathroom','T',.26,0,.14,.43],['Bedroom 2','B',.4,0,.3,.43],['Bedroom 3','B',.7,0,.3,.43],['Corridor','C',0,.43,1,.14],['Living','L',0,.57,.4,.43],['Dining','D',.4,.57,.22,.43],['Master Bedroom','B',.62,.57,.38,.43]]},
+{n:'Eco Premium',d:'Insulated, Low-E, home office',set:{area:180,n:5,cap:3,wa:24,ext:3,wall:3,ins:1,glass:2,shade:2,frame:2,seal:0},r:[['Kitchen','K',0,0,.24,.44],['Bathroom','T',.24,0,.13,.44],['Bedroom 2','B',.37,0,.22,.44],['Bedroom 3','B',.59,0,.22,.44],['Office','O',.81,0,.19,.44],['Corridor','C',0,.44,1,.13],['Reception','L',0,.57,.36,.43],['Dining','D',.36,.57,.22,.43],['Master Bedroom','B',.58,.57,.28,.43],['Master Bath','T',.86,.57,.14,.43]]}];
+let cur=2;
+const plan_=document.getElementById('plan');
+const box=(x,y,w,h,rx=3)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="none" stroke="var(--mut)"/>`;
+const dot=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="var(--mut)"/>`;
+// furniture symbols, drawn in the lower part of each room
+const furn=(t,x,y,w,h)=>{const cx=x+w/2,b=y+h-10,u=Math.min(w,h,120)/100;
+ if(t=='B')return box(cx-22*u,b-52*u,44*u,52*u)+box(cx-18*u,b-48*u,36*u,12*u);
+ if(t=='L')return box(cx-35*u,b-20*u,70*u,20*u,8)+box(cx-18*u,b-42*u,36*u,14*u);
+ if(t=='D')return box(cx-20*u,b-40*u,40*u,26*u)+[-12,12].map(d=>dot(cx+d*u,b-48*u,5*u)+dot(cx+d*u,b-6*u,5*u)).join('');
+ if(t=='K')return box(x+8,b-18*u,w-16,18*u)+[0,1].map(i=>dot(x+22+i*18*u,b-9*u,6*u)).join('');
+ if(t=='T')return box(x+8,b-20*u,Math.min(w-16,40),20*u,9)+dot(x+w-18,b-34*u,8*u);
+ if(t=='O')return box(cx-24*u,b-34*u,48*u,20*u)+dot(cx,b-6*u,7*u);
+ return''};
+function plan(r){
+ const s=Math.min(500/r.W,320/r.D),w=r.W*s,h=r.D*s,x=350-w/2,y=250-h/2;
+ const tint=r.ti<19?'61,127,181':r.ti<=26?'99,102,241':r.ti<=31?'196,150,58':'196,90,58';
+ let g=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="rgba(${tint},.2)"/>`;
+ const rooms=P[cur].r, hall=rooms.find(q=>q[1]=='C');
+ for(const [n,t,a,b,c,d] of rooms){const X=x+a*w,Y=y+b*h,RW=c*w,RH=d*h;
+  g+=`<rect x="${X}" y="${Y}" width="${RW}" height="${RH}" fill="none" stroke="var(--ink)" stroke-width="2.5"/>`;
+  if(t!='C'){const top=hall?b>hall[3]:b>0, dy=top?Y:Y+RH, k=top?1:-1, dx=X+RW*.12, dw=Math.min(24,RW*.4);
+   if(hall||!top)g+=`<path d="M${dx} ${dy}h${dw}" stroke="var(--s)" stroke-width="4"/><path d="M${dx} ${dy}v${k*dw}q${dw} 0 ${dw} ${-k*dw}" fill="none" stroke="var(--mut)"/>`;
+   g+=furn(t,X,Y,RW,RH)}
+  const small=RW<85;
+  g+=`<text x="${X+RW/2}" y="${Y+(t=='C'?RH/2+4:20)}" text-anchor="middle" ${small?'style="font-size:9px"':''}>${n}</text>`;
+  if(t!='C')g+=`<text x="${X+RW/2}" y="${Y+34}" text-anchor="middle" style="font-size:9px">${f(c*r.W,1)}×${f(d*r.D,1)} m</text>`}
+ const th=4+V.th*16;
+ g+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="var(--ink)" stroke-width="${th}"/>`;
+ g+=`<path d="M${x} ${y+h*(hall?hall[3]+.02:.45)}v34" stroke="#9a6334" stroke-width="${th+3}"/><text x="${x-6}" y="${y+h*.5}" text-anchor="end">Entry</text>`;
+ // windows: side 0 bottom, 1 left, 2 top, 3 right
+ const Wn=[],N=[[0,1],[-1,0],[0,-1],[1,0]],names=['North','East','South','West'],face=k=>names[(V.ori+k)%4];
+ for(const [n,t,a,b,c,d] of rooms){if(t=='C')continue;
+  for(const [on,side] of [[b+d>.99,0],[b<.01&&V.ext>0,2],[a+c>.99&&V.ext>1,3],[a<.01&&V.ext>2,1]])if(on){const hz=side%2==0;
+   Wn.push({id:'W'+(Wn.length+1),n,side,len:hz?c*r.W:d*r.D,s:(hz?c*w:d*h)*.4,mx:hz?x+(a+c/2)*w:side==1?x:x+w,my:hz?(side==0?y+h:y):y+(b+d/2)*h})}}
+ const total=Wn.reduce((m,q)=>m+q.len,0)||1,wr=r.wr,hit=Wn.some(q=>q.side==wr),closed=!V.open,one=V.open==1||(V.open==2&&!r.cross);
+ for(const q of Wn){const hz=q.side%2==0,path=`M${q.mx-(hz?q.s/2:0)} ${q.my-(hz?0:q.s/2)}${hz?'h':'v'}${q.s}`;
+  q.role=!hit?(closed?'Closed':'Weak: wind misses it'):q.side==wr?'Air IN':one?'Little flow':'Air OUT';if(closed)q.role='Closed'+(hit?(q.side==wr?' (would be IN)':' (would be OUT)'):'');
+  g+=`<path d="${path}" stroke="var(--s)" stroke-width="${th+4}"/><path d="${path}" stroke="#0ea5e9" stroke-width="${th}"/><text x="${q.mx+N[q.side][0]*18}" y="${q.my+N[q.side][1]*14+4}" text-anchor="middle" style="font-weight:800;fill:#0369a1">${q.id}</text>`}
+ const arrow=(d,c,op=1)=>`<path class="flow" d="${d}" stroke="${c}" opacity="${op}" marker-end="url(#a)"/>`;
+ const at=(q,k)=>`${q.mx+N[q.side][0]*k+(q.side%2?0:14)} ${q.my+N[q.side][1]*k+(q.side%2?14:0)}`;
+ const IN=Wn.filter(q=>q.side==wr),OUT=Wn.filter(q=>q.side!=wr),op=closed?.3:1;
+ for(const q of IN)g+=arrow(`M${at(q,48)}L${at(q,-42)}`,'#0284c7',op);
+ if(hit&&!one)for(const q of OUT){const p=IN.reduce((a,b)=>Math.hypot(b.mx-q.mx,b.my-q.my)<Math.hypot(a.mx-q.mx,a.my-q.my)?b:a);
+  g+=arrow(`M${at(p,-42)}Q${x+w/2} ${y+h/2} ${at(q,-35)}`,'#6366f1',op*.8)+arrow(`M${at(q,-35)}L${at(q,45)}`,'#ea580c',op)}
+ const [ux,uy]=N[wr],wx=350+ux*(w/2+68),wy=250+uy*(h/2+62);
+ g+=`<path class="flow" d="M${wx+ux*22} ${wy+uy*22}L${wx-ux*12} ${wy-uy*12}" stroke="#0284c7" style="stroke-width:7" marker-end="url(#a)"/><text x="${Math.min(640,Math.max(60,wx+(uy?85:0)))}" y="${wy+(ux?-32:4)}" text-anchor="middle" style="font-weight:800">Wind from ${names[V.wind]}</text>`;
+ g+=`<g transform="translate(45 45)"><circle r="28" fill="var(--s)" stroke="var(--ac)"/><g transform="rotate(${180-V.ori*90})"><path d="M0 -24L6 0H-6z" fill="#dc2626"/><path d="M0 24L6 0H-6z" fill="var(--line)"/></g></g><text x="45" y="90" text-anchor="middle">Red = North</text>`;
+ if(closed)g+=`<text x="690" y="20" text-anchor="end">Windows closed: faded arrows are a preview</text>`;
+ wins.innerHTML='<tr><th>Window</th><th>Room</th><th>Faces</th><th>Area (m²)</th><th>Airflow</th></tr>'+Wn.map(q=>`<tr><td><b>${q.id}</b></td><td>${q.n}</td><td>${face(q.side)}</td><td>${f(r.win*q.len/total,1)}</td><td>${q.role}</td></tr>`).join('')+(V.open==2&&!r.cross?'<tr><td colspan="5">⚠️ No cross ventilation: it needs a window facing the wind and another on a different facade.</td></tr>':'');
+ if(V.ac)for(const [n,t,a,b,c,d] of rooms)if('LBO'.includes(t)){const X=x+(a+c/2)*w,Y=y+(b+d*.35)*h,col=r.qac<0?'var(--warm)':'var(--cool)';
+  g+=`<rect x="${X-18}" y="${Y}" width="36" height="8" rx="3" fill="${col}"/>`+[-18,0,18].map(q=>arrow(`M${X} ${Y+10}q${q/3} 14 ${q} 30`,col)).join('')}
+ if(V.fan)for(const [n,t,a,b,c] of rooms)if(t=='K'||t=='T')g+=arrow(`M${x+(a+c/2)*w} ${y+b*h+60}v-85`,'var(--warm)');
+ plan_.innerHTML=`<defs><marker id="a" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--ac)"/></marker></defs>${g}<text x="350" y="494" text-anchor="middle">${P[cur].n}: ${f(r.W,1)} × ${f(r.D,1)} m, ${V.area} m². Main facade: ${C.ori.o[V.ori][0]}</text>`;
+}
+function schedule(r){
+ const list=P[cur].r.filter(q=>q[1]!='C'),dT=V.to-V.set,sun=C.sun.o[V.sun][1],gl=C.glass.o[V.glass],sh=C.shade.o[V.shade][1];
+ const info=list.map(([n,t,a,b,c,d])=>{const e=[[b+d>.99,c*r.W,0],[b<.01&&V.ext>0,c*r.W,2],[a+c>.99&&V.ext>1,d*r.D,3],[a<.01&&V.ext>2,d*r.D,1]].filter(q=>q[0]);
+  return{n,t,w:c*r.W,d:d*r.D,e}});
+ const total=info.reduce((m,q)=>m+q.e.reduce((p,x)=>p+x[1],0),0)||1,beds=info.filter(q=>q.t=='B').length||1;
+ rooms.innerHTML='<tr><th>Room</th><th>Size (m)</th><th>Area (m²)</th><th>Window (m²)</th><th>Heat gain (W)</th><th>Recommendation</th></tr>'+info.map(q=>{
+  const A=q.w*q.d; let win=0,Q=A*C.lamp.o[V.lamp][1]*.5+(V.top?r.W&&C.roof.o[V.roof][1]*A*(dT+(C.roof.o[V.roof][2]?9:25)*sun):0);
+  for(const [,l,rot] of q.e){const gw=r.win*l/total,I=C.ori.o[(V.ori+rot)%4][1]; win+=gw;
+   Q+=r.Uw*Math.max(l*V.h-gw,0)*(dT+C.col.o[V.col][1]*180*sun/22)+gw*(r.Ug*dT+gl[2]*sh*I*sun)}
+  if(q.t=='B')Q+=V.n/beds*110; if(q.t=='L')Q+=V.n*110; if(q.t=='K')Q+=V.app+400;
+  Q+=1.2*A*V.h*C.seal.o[V.seal][1]/3600*1020*dT;
+  const hp=[1.5,2.25,3,4,5].find(x=>x*2500>=Q)||'2 units';
+  const rec=q.t=='K'||q.t=='T'?`Exhaust fan ${f(A*V.h*(q.t=='K'?15:10))} m³/h`:Q<=0?'No cooling needed':`AC ${hp}${hp=='2 units'?'':' HP'}`;
+  return`<tr><td>${q.n}</td><td>${f(q.w,1)}×${f(q.d,1)}</td><td>${f(A,1)}</td><td>${f(win,1)}</td><td>${f(Q)}</td><td>${rec}</td></tr>`}).join('');
+}
+function psy(r){
+ const X=t=>40+clamp(t,0,50)*10.8,Y=w=>250-Math.min(w,.032)*7500;
+ const line=rh=>{let d='';for(let t=0;t<=50;t+=2){const w=wof(t,rh);if(w>.032)break;d+=(d?'L':'M')+X(t)+' '+Y(w)}return`<path d="${d}" fill="none" stroke="var(--mut)" opacity="${rh==1?1:.4}"/>`};
+ let g=[.2,.4,.6,.8,1].map(line).join('');
+ g+=`<rect x="${X(20)}" y="${Y(.0105)}" width="${X(26)-X(20)}" height="${Y(.0065)-Y(.0105)}" fill="var(--ac)" opacity=".2"/>`;
+ for(let t=0;t<=50;t+=10)g+=`<text x="${X(t)}" y="268" text-anchor="middle">${t}°</text>`;
+ const pt=(t,w,c,n)=>`<circle cx="${X(t)}" cy="${Y(w)}" r="6" fill="${c}"/><text x="${X(t)+9}" y="${Y(w)-6}">${n}</text>`;
+ document.getElementById('psy').innerHTML=g+pt(r.to,r.wo,'var(--warm)','Outside')+pt(r.ti,r.wi,'var(--ac)','Inside')+'<text x="40" y="16">Shaded box: comfort zone</text>';
+}
+let store=[],coll=null,db=null,armed=null;
+function draw(){
+ for(const k in C)if(!C[k].o)document.getElementById('v_'+k).textContent=V[k]+C[k].u;
+ const r=calc(V);r.to=V.to;
+ kpi.innerHTML=[[f(r.ti,1)+'°','Indoor temperature'],[f(r.rh*100)+'%','Relative humidity'],[f(r.dp,1)+'°','Dew point'],[f(r.kw,2),'AC power (kW)']].map(a=>`<div><strong>${a[0]}</strong><span>${a[1]}</span></div>`).join('');
+ msg.innerHTML=`<p><b>${r.ti>26?'Too warm':r.ti<20?'Too cold':'Comfortable temperature'}, ${r.rh>.6?'too humid':r.rh<.4?'dry air':'good humidity'}.</b> ${r.wet?'⚠️ Condensation risk on '+r.wet+'.':''} U-value: wall ${f(r.Uw,2)}, window ${f(r.Ug,1)} W/m²K. Air changes ${f(r.ach,1)} per hour.</p>`;
+ plan(r);psy(r);schedule(r);
+ const E=Object.entries(r.flows),m=Math.max(...E.map(e=>Math.abs(e[1])),1);
+ bars.innerHTML=E.map(([k,q])=>`<div class="bar"><span>${k}</span><span><i style="width:${Math.abs(q)/m*100}%;background:var(${q>=0?'--warm':'--cool'})"></i></span><b>${f(q)}</b></div>`).join('');
+ cmp.innerHTML='<tr><th>Material</th><th>U</th><th>Indoor temp.</th><th>AC kW</th></tr>'+C.wall.o.map((o,i)=>{const c=calc({...V,wall:i});return`<tr class="${i==V.wall?'on':''}"><td>${o[0]}</td><td>${f(c.Uw,2)}</td><td>${f(c.ti,1)}°</td><td>${f(c.kw,2)}</td></tr>`}).join('');
+ list(r);
+ const t=[];
+ if((r.ti>26||r.qac>0)&&r.flows['Solar through glass']>500)t.push('Solar gain through glass is high: add external shutters or Low-E glazing.');
+ if(V.top&&V.roof==0)t.push('A bare roof is a major heat source: insulate it and use a reflective finish.');
+ if(r.Uw>1)t.push('The walls conduct heat quickly: add insulation or use lightweight blocks.');
+ if(V.ac&&V.open)t.push('Close the windows while the AC is running.');
+ if(V.ac==1&&Math.abs(r.ti-V.set)>.5)t.push('The AC cannot reach the set temperature: cut the loads or raise capacity.');
+ if(r.rh>.6)t.push('Humidity is high: run exhaust fans, dry mode or a dehumidifier.');
+ if(r.rh<.4)t.push('The air is dry: use a small humidifier.');
+ tips.innerHTML=(t.length?t:['The design is balanced under these conditions. Try other weather to confirm.']).map(x=>`<li>${x}</li>`).join('');
+ return r}
+function apply(i){cur=i;Object.assign(V,P[i].set);
+ for(const el of ctl.querySelectorAll('[data-k]'))el.value=V[el.dataset.k];
+ [...pre.children].forEach((b,j)=>b.className=j==i?'on':'');draw()}
+pre.innerHTML=P.map((p,i)=>`<button data-i="${i}"><b>${p.n}</b><br><small>${p.set.area} m². ${p.d}</small></button>`).join('');
+pre.addEventListener('click',e=>{const b=e.target.closest('button');if(b)apply(+b.dataset.i)});
+ctl.addEventListener('input',e=>{const k=e.target.dataset.k;if(k){V[k]=+e.target.value;draw()}});
+// recommendation by household size: [design index, why, settings]
+const REC={1:[0,'Compact and cheap to cool: one open room, separate kitchen and bathroom.',{wall:3,glass:1,shade:2,cap:0}],
+2:[1,'A master bedroom plus a second room for guests or study.',{wall:3,ins:1,glass:1,shade:2,cap:2}],
+3:[2,'Master bedroom, one child room and a spare room or office.',{wall:3,ins:1,glass:2,shade:2,cap:3}],
+4:[2,'Three bedrooms with opposite windows for cross ventilation.',{wall:3,ins:1,glass:2,shade:2,cap:3}],
+5:[3,'Three bedrooms, office, two bathrooms and a large reception.',{wall:3,ins:1,glass:2,shade:2,cap:3}]};
+who.innerHTML=[1,2,3,4,5].map(n=>`<button data-n="${n}">${n==5?'5+ people':n==1?'1 person':n+' people'}</button>`).join('');
+who.onclick=e=>{const n=+e.target.dataset.n;if(!n)return;const [i,why,set]=REC[n],p=P[i];
+ advice.innerHTML=`<p><b>${p.n}, about ${p.set.area} m².</b> ${why}<br>Rooms: ${p.r.filter(q=>q[1]!='C').map(q=>q[0]).join(', ')}.<br>Build with: ${C.wall.o[set.wall][0]}, ${C.glass.o[set.glass][0]} glazing, ${C.shade.o[set.shade][0].toLowerCase()}, AC ${C.cap.o[set.cap][0]} total.</p><button id="use">Apply this design</button>`;
+ use.onclick=()=>{apply(i);Object.assign(V,set,{n});sync()}};
+function sync(){for(const el of ctl.querySelectorAll('[data-k]'))el.value=V[el.dataset.k];[...pre.children].forEach((b,j)=>b.className=j==cur?'on':'');draw()}
+function load(d){if(!d||!P[d.cur]||!d.v)return false;cur=d.cur;
+ for(const k in C){const x=+d.v[k],c=C[k];if(Number.isFinite(x))V[k]=c.o?(c.o[x]?x:c.v):Math.min(c.max,Math.max(c.min,x))}sync();return true}
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function list(r=calc(V)){
+ saved.innerHTML=store.length?'<table><tr><th>Name</th><th>Area</th><th>Indoor</th><th>AC kW</th><th></th></tr>'+store.map((d,i)=>{const now=cur;cur=d.cur;const c=calc({...V,...d.v});cur=now;
+  return`<tr><td>${esc(d.name)}</td><td>${+d.v.area} m²</td><td>${f(c.ti,1)}°</td><td>${f(c.kw,2)}</td><td><button data-open="${i}">Open</button> <button data-del="${i}">${armed==d.key?'Confirm':'Delete'}</button></td></tr>`}).join('')+'</table>':'<p><small>No saved designs yet.</small></p>'}
+const keep=()=>{try{localStorage.setItem('aeris',JSON.stringify(store))}catch(e){where.textContent='This browser blocked saving.'}};
+save.onclick=async()=>{const d={key:'d'+Date.now(),name:dname.value.trim()||P[cur].n,cur,v:{...V}};
+ try{if(coll)await db.doc(coll+'/'+d.key).set(d);else{store.push(d);keep();list()}dname.value=''}catch(e){where.textContent='Could not save. Try again.'}};
+saved.onclick=async e=>{const {open:o,del:x}=e.target.dataset;
+ if(o!==undefined)load(store[o]);
+ if(x!==undefined){const d=store[x];if(armed!=d.key){armed=d.key;return list()}
+  try{if(coll)await db.doc(coll+'/'+d.key).delete();else{store.splice(x,1);keep();list()}}catch(err){where.textContent='Could not delete. Try again.'}}};
+mk.onclick=()=>{code.value=btoa(JSON.stringify({cur,v:V}));code.select()};
+ld.onclick=()=>{let ok=false;try{ok=load(JSON.parse(atob(code.value.trim())))}catch(e){}if(!ok)code.value='That code is not valid.'};
+function useLocal(){try{store=JSON.parse(localStorage.getItem('aeris'))||[]}catch(e){}where.textContent='Saved in this browser only.';save.disabled=false;list()}
+async function init(){
+ try{db=await window.claude?.use('db');const user=await window.claude?.use('user'),id=await user?.id();
+  if(db&&id){coll='data/users/'+id;db.collection(coll).onSnapshot(s=>{store=s.docs.map(d=>d.data());where.textContent='Saved privately to your account, available on any computer you sign in to.';save.disabled=false;list()},()=>{where.textContent='Could not load saved designs. Reload the page.'});return}
+ }catch(e){}
+ coll=null;useLocal()}
+apply(2);init();
+</script></body></html>
