@@ -175,7 +175,7 @@ function schedule(r){
 function psy(r){
  const X=t=>40+clamp(t,0,50)*10.2,Y=w=>250-Math.min(w,.032)*7100;
  const x0=X(0),x1=X(50),y0=Y(.032),y1=Y(0);
- const line=rh=>{let d='',lx=0,ly=0;for(let t=0;t<=50;t+=2){const w=wof(t,rh);if(w>.032)break;lx=X(t);ly=Y(w);d+=(d?'L':'M')+lx+' '+ly}return`<path d="${d}" fill="none" stroke="var(--mut)" stroke-width="${rh==1?1.5:1}" opacity="${rh==1?.85:.35}"/>`+(lx?`<text x="${lx+4}" y="${ly+3}" style="font-size:9px;fill:var(--mut)">${Math.round(rh*100)}%</text>`:'')};
+ const line=rh=>{let d='',lx=0,ly=0;for(let t=0;t<=50;t+=2){const w=wof(t,rh);if(w>.032)break;lx=X(t);ly=Y(w);d+=(d?'L':'M')+lx+' '+ly}return`<path d="${d}" fill="none" stroke="var(--mut)" stroke-width="${rh==1?1.5:1}" opacity="${rh==1?.85:.35}"/>`+(lx?`<text x="${lx-4}" y="${ly-4}" text-anchor="end" style="font-size:9px;font-weight:600;fill:var(--mut)">${Math.round(rh*100)}%</text>`:'')};
  let g=`<line x1="${x0}" y1="${y1}" x2="${x1}" y2="${y1}" stroke="var(--ink)" stroke-width="1.2"/><line x1="${x1}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="var(--ink)" stroke-width="1.2"/>`;
  g+=[.2,.4,.6,.8,1].map(line).join('');
  g+=`<rect x="${X(20)}" y="${Y(.0105)}" width="${X(26)-X(20)}" height="${Y(.0065)-Y(.0105)}" fill="var(--ac)" opacity=".18" stroke="var(--ac)" stroke-dasharray="3 2"/>`;
