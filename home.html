@@ -38,8 +38,8 @@ li{margin-bottom:5px}small{color:var(--mut)}
 <section><div class="k" id="kpi"></div><div id="msg"></div></section>
 <section><h2>Floor plan and airflow</h2><svg id="plan" viewBox="0 0 700 500" role="img" aria-label="Apartment floor plan"></svg><small>W1, W2… are windows. Blue arrows: air entering. Purple: path through the home. Orange: air leaving. Schematic only.</small><div class="w"><table id="wins"></table></div></section>
 <section><h2>Room-by-room engineering schedule</h2><div class="w"><table id="rooms"></table></div><small>Estimates at the AC set temperature, for sizing guidance only.</small></section>
-<section><h2>Heat gains and losses (W)</h2><div id="bars"></div><small>Positive enters the apartment, negative leaves it.</small></section>
-<section><h2>Psychrometric chart</h2><svg id="psy" viewBox="0 0 600 280"></svg></section>
+<section><h2>Heat gains and losses (W)</h2><div id="bars"></div><div style="text-align:center;font-size:.75rem;font-weight:600;color:var(--ac);margin-top:6px">Heat Transfer Rate — Q (Watts)</div><small>Positive enters the apartment, negative leaves it.</small></section>
+<section><h2>Psychrometric chart</h2><svg id="psy" viewBox="0 0 620 305"></svg></section>
 <section><h2>Wall materials compared on your design</h2><div class="w"><table id="cmp"></table></div></section>
 <section><h2>My saved designs</h2><div class="row"><input type="text" id="dname" maxlength="40" placeholder="Design name" style="flex:1;width:auto"><button id="save" disabled>Save design</button></div><small id="where">Opening storage…</small><div class="w" id="saved"></div>
 <details><summary>Move a design to another computer</summary><textarea id="code" rows="3" placeholder="Design code"></textarea><div class="row"><button id="mk">Get current design code</button><button id="ld">Load pasted code</button></div></details></section>
@@ -173,13 +173,18 @@ function schedule(r){
   return`<tr><td>${q.n}</td><td>${f(q.w,1)}×${f(q.d,1)}</td><td>${f(A,1)}</td><td>${f(win,1)}</td><td>${f(Q)}</td><td>${rec}</td></tr>`}).join('');
 }
 function psy(r){
- const X=t=>40+clamp(t,0,50)*10.8,Y=w=>250-Math.min(w,.032)*7500;
- const line=rh=>{let d='';for(let t=0;t<=50;t+=2){const w=wof(t,rh);if(w>.032)break;d+=(d?'L':'M')+X(t)+' '+Y(w)}return`<path d="${d}" fill="none" stroke="var(--mut)" opacity="${rh==1?1:.4}"/>`};
- let g=[.2,.4,.6,.8,1].map(line).join('');
- g+=`<rect x="${X(20)}" y="${Y(.0105)}" width="${X(26)-X(20)}" height="${Y(.0065)-Y(.0105)}" fill="var(--ac)" opacity=".2"/>`;
- for(let t=0;t<=50;t+=10)g+=`<text x="${X(t)}" y="268" text-anchor="middle">${t}°</text>`;
- const pt=(t,w,c,n)=>`<circle cx="${X(t)}" cy="${Y(w)}" r="6" fill="${c}"/><text x="${X(t)+9}" y="${Y(w)-6}">${n}</text>`;
- document.getElementById('psy').innerHTML=g+pt(r.to,r.wo,'var(--warm)','Outside')+pt(r.ti,r.wi,'var(--ac)','Inside')+'<text x="40" y="16">Shaded box: comfort zone</text>';
+ const X=t=>40+clamp(t,0,50)*10.2,Y=w=>250-Math.min(w,.032)*7100;
+ const x0=X(0),x1=X(50),y0=Y(.032),y1=Y(0);
+ const line=rh=>{let d='',lx=0,ly=0;for(let t=0;t<=50;t+=2){const w=wof(t,rh);if(w>.032)break;lx=X(t);ly=Y(w);d+=(d?'L':'M')+lx+' '+ly}return`<path d="${d}" fill="none" stroke="var(--mut)" stroke-width="${rh==1?1.5:1}" opacity="${rh==1?.85:.35}"/>`+(lx?`<text x="${lx+4}" y="${ly+3}" style="font-size:9px;fill:var(--mut)">${Math.round(rh*100)}%</text>`:'')};
+ let g=`<line x1="${x0}" y1="${y1}" x2="${x1}" y2="${y1}" stroke="var(--ink)" stroke-width="1.2"/><line x1="${x1}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="var(--ink)" stroke-width="1.2"/>`;
+ g+=[.2,.4,.6,.8,1].map(line).join('');
+ g+=`<rect x="${X(20)}" y="${Y(.0105)}" width="${X(26)-X(20)}" height="${Y(.0065)-Y(.0105)}" fill="var(--ac)" opacity=".18" stroke="var(--ac)" stroke-dasharray="3 2"/>`;
+ for(let t=0;t<=50;t+=10)g+=`<line x1="${X(t)}" y1="${y1}" x2="${X(t)}" y2="${y1+4}" stroke="var(--ink)"/><text x="${X(t)}" y="${y1+16}" text-anchor="middle" style="font-size:10px">${t}°</text>`;
+ for(let w=0;w<=.032;w+=.008)g+=`<line x1="${x1}" y1="${Y(w)}" x2="${x1+4}" y2="${Y(w)}" stroke="var(--ink)"/><text x="${x1+8}" y="${Y(w)+3}" style="font-size:10px">${Math.round(w*1000)}</text>`;
+ g+=`<text x="${(x0+x1)/2}" y="294" text-anchor="middle" style="font-weight:600;font-size:11px;fill:var(--ac)">Dry-Bulb Temperature (°C)</text>`;
+ g+=`<text transform="translate(604 ${(y0+y1)/2}) rotate(-90)" text-anchor="middle" style="font-weight:600;font-size:11px;fill:var(--ac)">Humidity Ratio (g/kg dry air)</text>`;
+ const pt=(t,w,c,n)=>`<circle cx="${X(t)}" cy="${Y(w)}" r="5.5" fill="${c}" stroke="var(--s)" stroke-width="1.5"/><text x="${X(t)+8}" y="${Y(w)-6}" style="font-weight:600">${n}</text>`;
+ document.getElementById('psy').innerHTML=g+pt(r.to,r.wo,'var(--warm)','Outside')+pt(r.ti,r.wi,'var(--ac)','Inside')+'<text x="40" y="16" style="fill:var(--mut);font-size:10px">Shaded box: ASHRAE comfort zone (20–26°C)</text>';
 }
 let store=[],coll=null,db=null,armed=null;
 function draw(){
